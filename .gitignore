@@ -1,0 +1,23 @@
+# Python virtual environment
+.venv/
+
+# Python cache
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+
+# Editor settings
+.vscode/
+
+# Database backups
+*_backup.db
+
+# SQLite temporary files
+*.db-journal
+*.db-wal
+*.db-shm
