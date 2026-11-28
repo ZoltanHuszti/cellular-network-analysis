@@ -21,3 +21,6 @@ __pycache__/
 *.db-journal
 *.db-wal
 *.db-shm
+
+# Generated analysis results
+results/
