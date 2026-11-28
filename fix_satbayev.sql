@@ -1,0 +1,10 @@
+PRAGMA foreign_keys = ON;
+BEGIN;
+UPDATE Speedtest SET connection_type = '5G', connection_mode = 'Multi', packet_loss_pct = 2.3, server_name = 'Kazakhtelecom', server_city = 'Almaty' WHERE ookla_test_id = '11980215428' AND session_id IN (SELECT session_id FROM MeasurementSession WHERE location_id = 2);
+UPDATE Speedtest SET connection_type = '5G', connection_mode = 'Multi', packet_loss_pct = NULL, server_name = 'KCell JSC', server_city = 'Almaty' WHERE ookla_test_id = '11980219845' AND session_id IN (SELECT session_id FROM MeasurementSession WHERE location_id = 2);
+UPDATE Speedtest SET connection_type = '5G', connection_mode = 'Multi', packet_loss_pct = 0, server_name = 'OBIT', server_city = 'Almaty' WHERE ookla_test_id = '11980222526' AND session_id IN (SELECT session_id FROM MeasurementSession WHERE location_id = 2);
+UPDATE Speedtest SET connection_type = 'LTE', connection_mode = 'Multi', packet_loss_pct = 0, server_name = 'OBIT', server_city = 'Almaty' WHERE ookla_test_id = '11980241740' AND session_id IN (SELECT session_id FROM MeasurementSession WHERE location_id = 2);
+UPDATE Speedtest SET connection_type = '5G', connection_mode = 'Multi', packet_loss_pct = NULL, server_name = 'ALTEL 5G | TELE2 5G', server_city = 'Almaty' WHERE ookla_test_id = '11980243537' AND session_id IN (SELECT session_id FROM MeasurementSession WHERE location_id = 2);
+UPDATE Speedtest SET connection_type = 'LTE', connection_mode = 'Multi', packet_loss_pct = NULL, server_name = 'ALTEL 5G | TELE2 5G', server_city = 'Almaty' WHERE ookla_test_id = '11980247305' AND session_id IN (SELECT session_id FROM MeasurementSession WHERE location_id = 2);
+UPDATE MeasurementSession SET device_model = 'SM-S921B', notes = 'Indoor hall. Session bounds from first result and last radio screenshot. Speedtest times minute precision. Radio snapshots follow speedtests. Speedtest metadata verified against full result screenshots; unavailable values remain NULL.' WHERE location_id = 2 AND started_at = '2026-10-29T17:08:00+05:00';
+COMMIT;

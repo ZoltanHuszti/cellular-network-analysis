@@ -4,7 +4,8 @@
         "started_at": "2026-10-29T17:08:00+05:00",
         "ended_at": "2026-10-29T17:46:20+05:00",
         "operator": "Kcell",
-        "notes": "Indoor hall. Session bounds from first result and last radio screenshot. Speedtest times minute precision. Radio snapshots follow speedtests. Speedtest connection type, server and packet loss not visible in supplied screenshots."
+        "notes": "Indoor hall. Session bounds from first result and last radio screenshot. Speedtest times minute precision. Radio snapshots follow speedtests. Speedtest metadata verified against full result screenshots; unavailable values remain NULL.",
+        "device_model": "SM-S921B"
     },
     "speedtests": [
         {
@@ -26,7 +27,12 @@
             "upload_latency_min_ms": 1083,
             "upload_latency_max_ms": 10397,
             "upload_jitter_ms": 86,
-            "source_file": "Screenshot_20261029_171003_Speedtest.jpg"
+            "source_file": "Screenshot_20261029_171003_Speedtest.jpg",
+            "connection_type": "5G",
+            "connection_mode": "Multi",
+            "packet_loss_pct": 2.3,
+            "server_name": "Kazakhtelecom",
+            "server_city": "Almaty"
         },
         {
             "measured_at": "2026-10-29T17:10:00+05:00",
@@ -47,7 +53,12 @@
             "upload_latency_min_ms": 138,
             "upload_latency_max_ms": 4171,
             "upload_jitter_ms": 104,
-            "source_file": "Screenshot_20261029_171149_Speedtest.jpg"
+            "source_file": "Screenshot_20261029_171149_Speedtest.jpg",
+            "connection_type": "5G",
+            "connection_mode": "Multi",
+            "packet_loss_pct": null,
+            "server_name": "KCell JSC",
+            "server_city": "Almaty"
         },
         {
             "measured_at": "2026-10-29T17:12:00+05:00",
@@ -68,7 +79,12 @@
             "upload_latency_min_ms": 299,
             "upload_latency_max_ms": 8002,
             "upload_jitter_ms": 103,
-            "source_file": "Screenshot_20261029_171302_Speedtest.jpg"
+            "source_file": "Screenshot_20261029_171302_Speedtest.jpg",
+            "connection_type": "5G",
+            "connection_mode": "Multi",
+            "packet_loss_pct": 0,
+            "server_name": "OBIT",
+            "server_city": "Almaty"
         },
         {
             "measured_at": "2026-10-29T17:22:00+05:00",
@@ -89,7 +105,12 @@
             "upload_latency_min_ms": 162,
             "upload_latency_max_ms": 5931,
             "upload_jitter_ms": 100,
-            "source_file": "Screenshot_20261029_172310_Speedtest.jpg"
+            "source_file": "Screenshot_20261029_172310_Speedtest.jpg",
+            "connection_type": "LTE",
+            "connection_mode": "Multi",
+            "packet_loss_pct": 0,
+            "server_name": "OBIT",
+            "server_city": "Almaty"
         },
         {
             "measured_at": "2026-10-29T17:23:00+05:00",
@@ -110,7 +131,12 @@
             "upload_latency_min_ms": null,
             "upload_latency_max_ms": null,
             "upload_jitter_ms": null,
-            "source_file": "Screenshot_20261029_172420_Speedtest.jpg"
+            "source_file": "Screenshot_20261029_172420_Speedtest.jpg",
+            "connection_type": "5G",
+            "connection_mode": "Multi",
+            "packet_loss_pct": null,
+            "server_name": "ALTEL 5G | TELE2 5G",
+            "server_city": "Almaty"
         },
         {
             "measured_at": "2026-10-29T17:25:00+05:00",
@@ -131,7 +157,12 @@
             "upload_latency_min_ms": 482,
             "upload_latency_max_ms": 4722,
             "upload_jitter_ms": 95,
-            "source_file": "Screenshot_20261029_172603_Speedtest.jpg"
+            "source_file": "Screenshot_20261029_172603_Speedtest.jpg",
+            "connection_type": "LTE",
+            "connection_mode": "Multi",
+            "packet_loss_pct": null,
+            "server_name": "ALTEL 5G | TELE2 5G",
+            "server_city": "Almaty"
         }
     ],
     "radio_snapshots": [

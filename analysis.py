@@ -47,23 +47,51 @@ def plot_metric(
     summary: pd.DataFrame,
     metric: str,
     ylabel: str,
-    title: str) -> None:
+    title: str
+) -> None:
 
     means = summary[metric]["mean"]
     stds = summary[metric]["std"]
+    counts = summary[metric]["count"]
 
     fig, ax = plt.subplots(figsize=(10, 6))
 
-    ax.bar(
-        means.index,
-        means,
-        yerr=stds,
-        capsize=5
-    )
+    for i, location in enumerate(means.index):
+
+        if counts[location] == 0:
+            ax.text(
+                i, 0.03, "No data",
+                transform=ax.get_xaxis_transform(),
+                ha="center"
+            )
+            continue
+
+        ax.bar(
+            i,
+            means[location],
+            yerr=(
+                stds[location]
+                if counts[location] > 1
+                else None
+            ),
+            capsize=5,
+            color="tab:blue"
+        )
+
+        if means[location] == 0:
+            ax.plot(i, 0, "o", color="tab:blue")
+
+    labels = [
+        f"{location}\n(n={counts[location]})"
+        for location in means.index
+    ]
+
+    ax.set_xticks(range(len(labels)))
+    ax.set_xticklabels(labels)
 
     ax.set_ylabel(ylabel)
     ax.set_xlabel("Location")
-    ax.set_title(title)
+    ax.set_title(f"{title}\nMean ± sample standard deviation")
     ax.grid(axis="y", alpha=0.3)
 
     fig.tight_layout()
