@@ -6,6 +6,17 @@ import matplotlib.pyplot as plt
 from database import get_connection
 
 
+def summarize_measurements(
+    df: pd.DataFrame,
+    metrics: list[str],
+    group_by: str = "location"
+) -> pd.DataFrame:
+
+    return df.groupby(group_by)[metrics].agg(
+        ["count", "mean", "median", "std", "min", "max"]
+    )
+
+
 def load_speedtests(conn: sqlite3.Connection) -> pd.DataFrame:
 
     query = """
@@ -47,12 +58,18 @@ def plot_metric(
     summary: pd.DataFrame,
     metric: str,
     ylabel: str,
-    title: str
+    title: str,
+    output_dir: Path,
+    plot_type: str = "bar",
+    locations: list[str] | None = None
 ) -> None:
+
+    if locations is not None:
+        summary = summary.reindex(locations)
 
     means = summary[metric]["mean"]
     stds = summary[metric]["std"]
-    counts = summary[metric]["count"]
+    counts = summary[metric]["count"].fillna(0).astype(int)
 
     fig, ax = plt.subplots(figsize=(10, 6))
 
@@ -66,20 +83,32 @@ def plot_metric(
             )
             continue
 
-        ax.bar(
-            i,
-            means[location],
-            yerr=(
-                stds[location]
-                if counts[location] > 1
-                else None
-            ),
-            capsize=5,
-            color="tab:blue"
-        )
+        error = stds[location] if counts[location] > 1 else None
 
-        if means[location] == 0:
-            ax.plot(i, 0, "o", color="tab:blue")
+        if plot_type == "errorbar":
+            ax.errorbar(
+                i,
+                means[location],
+                yerr=error,
+                fmt="o",
+                capsize=5,
+                color="tab:blue"
+            )
+
+        elif plot_type == "bar":
+            ax.bar(
+                i,
+                means[location],
+                yerr=error,
+                capsize=5,
+                color="tab:blue"
+            )
+
+            if means[location] == 0:
+                ax.plot(i, 0, "o", color="tab:blue")
+
+        else:
+            raise ValueError(f"Unknown plot type: {plot_type}")
 
     labels = [
         f"{location}\n(n={counts[location]})"
@@ -88,6 +117,7 @@ def plot_metric(
 
     ax.set_xticks(range(len(labels)))
     ax.set_xticklabels(labels)
+    ax.set_xlim(-0.5, len(labels) - 0.5)
 
     ax.set_ylabel(ylabel)
     ax.set_xlabel("Location")
@@ -96,7 +126,6 @@ def plot_metric(
 
     fig.tight_layout()
 
-    output_dir = Path("results/figures")
     output_dir.mkdir(parents=True, exist_ok=True)
 
     fig.savefig(
@@ -112,17 +141,21 @@ def plot_individual_measurements(
     df: pd.DataFrame,
     metric: str,
     ylabel: str,
-    title: str
+    title: str,
+    output_dir: Path,
+    locations: list[str] | None = None
 ) -> None:
 
     fig, ax = plt.subplots(figsize=(10, 6))
 
-    groups = df.groupby("location")
+    if locations is None:
+        locations = sorted(df["location"].unique())
+
     labels = []
 
-    for i, (location, group) in enumerate(groups):
+    for i, location in enumerate(locations):
 
-        values = group[metric].dropna()
+        values = df.loc[df["location"] == location, metric].dropna()
         count = len(values)
 
         labels.append(f"{location}\n(n={count})")
@@ -161,6 +194,7 @@ def plot_individual_measurements(
 
     ax.set_xticks(range(len(labels)))
     ax.set_xticklabels(labels)
+    ax.set_xlim(-0.5, len(labels) - 0.5)
 
     ax.set_xlabel("Location")
     ax.set_ylabel(ylabel)
@@ -177,7 +211,6 @@ def plot_individual_measurements(
 
     fig.tight_layout()
 
-    output_dir = Path("results/figures")
     output_dir.mkdir(parents=True, exist_ok=True)
 
     fig.savefig(
@@ -187,3 +220,94 @@ def plot_individual_measurements(
     )
 
     plt.close(fig)
+
+
+def load_radio_measurements(conn: sqlite3.Connection) -> pd.DataFrame:
+
+    query = """
+        SELECT
+            l.name AS location,
+            l.environment,
+            l.city,
+            l.country,
+            rs.session_id,
+            rs.captured_at,
+            rs.network_mode,
+            rs.operator_name,
+            rs.reported_bandwidth,
+            rc.*
+        FROM RadioCarrier AS rc
+        JOIN RadioSnapshot AS rs
+            ON rc.snapshot_id = rs.snapshot_id
+        JOIN MeasurementSession AS ms
+            ON rs.session_id = ms.session_id
+        JOIN Location AS l
+            ON ms.location_id = l.location_id
+        ORDER BY rs.captured_at, rc.carrier_id
+    """
+
+    return pd.read_sql_query(query, conn)
+
+
+def split_radio_measurements(
+    df: pd.DataFrame
+) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+
+    lte_primary = df[
+        (df["technology"] == "LTE") &
+        (df["carrier_role"].isin(["primary", "anchor"]))
+    ].copy()
+
+    lte_secondary = df[
+        (df["technology"] == "LTE") &
+        (df["carrier_role"] == "secondary")
+    ].copy()
+
+    nr = df[
+        df["technology"] == "NR"
+    ].copy()
+
+    return lte_primary, lte_secondary, nr
+
+
+def generate_plots(
+    df: pd.DataFrame,
+    metrics: dict[str, str],
+    category: str,
+    locations: list[str] | None = None
+) -> None:
+
+    summary = summarize_measurements(
+        df, list(metrics.keys())
+    )
+
+    output_dir = Path("results/figures") / category
+
+    for metric, ylabel in metrics.items():
+
+        name = ylabel.split(" [")[0]
+
+        plot_type = (
+            "errorbar"
+            if ylabel.endswith(("[dB]", "[dBm]"))
+            else "bar"
+        )
+
+        plot_metric(
+            summary,
+            metric,
+            ylabel,
+            f"Average {name} by location",
+            output_dir,
+            plot_type=plot_type,
+            locations=locations
+        )
+
+        plot_individual_measurements(
+            df,
+            metric,
+            ylabel,
+            f"Individual {name} measurements",
+            output_dir,
+            locations=locations
+        )
