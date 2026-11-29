@@ -106,3 +106,84 @@ def plot_metric(
     )
 
     plt.close(fig)
+
+
+def plot_individual_measurements(
+    df: pd.DataFrame,
+    metric: str,
+    ylabel: str,
+    title: str
+) -> None:
+
+    fig, ax = plt.subplots(figsize=(10, 6))
+
+    groups = df.groupby("location")
+    labels = []
+
+    for i, (location, group) in enumerate(groups):
+
+        values = group[metric].dropna()
+        count = len(values)
+
+        labels.append(f"{location}\n(n={count})")
+
+        if count == 0:
+            ax.text(
+                i, 0.03, "No data",
+                transform=ax.get_xaxis_transform(),
+                ha="center"
+            )
+            continue
+
+        # Individual measurements
+        positions = [
+            i + (j - (count - 1) / 2) * 0.06
+            for j in range(count)
+        ]
+
+        ax.scatter(
+            positions,
+            values,
+            color="tab:blue",
+            alpha=0.8,
+            zorder=3
+        )
+
+        # Mean
+        ax.hlines(
+            values.mean(),
+            i - 0.2,
+            i + 0.2,
+            color="tab:red",
+            linewidth=2,
+            zorder=4
+        )
+
+    ax.set_xticks(range(len(labels)))
+    ax.set_xticklabels(labels)
+
+    ax.set_xlabel("Location")
+    ax.set_ylabel(ylabel)
+    ax.set_title(title)
+    ax.grid(axis="y", alpha=0.3)
+
+    ax.scatter([], [], color="tab:blue",
+               label="Individual measurement")
+
+    ax.plot([], [], color="tab:red",
+            label="Mean")
+
+    ax.legend()
+
+    fig.tight_layout()
+
+    output_dir = Path("results/figures")
+    output_dir.mkdir(parents=True, exist_ok=True)
+
+    fig.savefig(
+        output_dir / f"{metric}_individual.png",
+        dpi=300,
+        bbox_inches="tight"
+    )
+
+    plt.close(fig)

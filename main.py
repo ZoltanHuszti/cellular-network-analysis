@@ -1,6 +1,7 @@
 #from importer import import_json
 from database import get_connection, get_columns
-from analysis import load_speedtests, summarize_speedtests, plot_metric
+from analysis import (load_speedtests, summarize_speedtests, 
+                      plot_metric, plot_individual_measurements)
 
 def main():
     conn = get_connection()
@@ -27,6 +28,13 @@ def main():
                 metric,
                 ylabel,
                 f"Average {ylabel.split(' [')[0].lower()} by location"
+            )
+
+            plot_individual_measurements(
+                df,
+                metric,
+                ylabel,
+                f"Individual {ylabel.split(' [')[0].lower()} measurements"
             )
 
     finally:
