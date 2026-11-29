@@ -311,3 +311,41 @@ def generate_plots(
             output_dir,
             locations=locations
         )
+
+
+def summarize_snapshots(df: pd.DataFrame) -> pd.DataFrame:
+
+    records = []
+
+    for snapshot_id, group in df.groupby("snapshot_id"):
+
+        lte = group[group["technology"] == "LTE"]
+        nr = group[group["technology"] == "NR"]
+
+        records.append({
+            "snapshot_id": snapshot_id,
+            "location": group["location"].iloc[0],
+            "environment": group["environment"].iloc[0],
+            "captured_at": group["captured_at"].iloc[0],
+
+            "lte_carriers": len(lte),
+            "nr_carriers": len(nr),
+            "total_carriers": len(group),
+
+            "lte_bands": "+".join(sorted(lte["band"].dropna())),
+            "nr_bands": "+".join(sorted(nr["band"].dropna())),
+
+            "lte_bandwidth_mhz": lte["bandwidth_mhz"].sum(
+                min_count=len(lte)
+            ),
+
+            "nr_bandwidth_mhz": nr["bandwidth_mhz"].sum(
+                min_count=len(nr)
+            ),
+
+            "total_bandwidth_mhz": group["bandwidth_mhz"].sum(
+                min_count=len(group)
+            )
+        })
+
+    return pd.DataFrame(records)

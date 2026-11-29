@@ -3,6 +3,9 @@ from database import get_connection
 import analysis
 
 def main():
+
+    GENERATE_PLOTS = False
+
     conn = get_connection()
 
     try:
@@ -54,21 +57,40 @@ def main():
             "bandwidth_mhz": "Bandwidth [MHz]"
         }
 
-        analysis.generate_plots(
-            df, speedtest_metrics, "speedtest", locations
-        )
+        snapshot_df = analysis.summarize_snapshots(radio_df)
 
-        analysis.generate_plots(
-            lte_primary, lte_primary_metrics, "lte_primary", locations
-        )
+        snapshot_metrics = {
+            "lte_carriers": "LTE carrier count",
+            "nr_carriers": "NR carrier count",
+            "total_carriers": "Total carrier count",
+            "lte_bandwidth_mhz": "LTE bandwidth [MHz]",
+            "nr_bandwidth_mhz": "NR bandwidth [MHz]",
+            "total_bandwidth_mhz": "Total bandwidth [MHz]"
+        }
 
-        analysis.generate_plots(
-            lte_secondary, lte_secondary_metrics, "lte_secondary", locations
-        )
+        if GENERATE_PLOTS:
+            analysis.generate_plots(
+                df, speedtest_metrics, "speedtest", locations
+            )
 
-        analysis.generate_plots(
-            nr, nr_metrics, "nr", locations
-        )
+            analysis.generate_plots(
+                lte_primary, lte_primary_metrics, "lte_primary", locations
+            )
+
+            analysis.generate_plots(
+                lte_secondary, lte_secondary_metrics, "lte_secondary", locations
+            )
+
+            analysis.generate_plots(
+                nr, nr_metrics, "nr", locations
+            )
+
+            analysis.generate_plots(
+                snapshot_df,
+                snapshot_metrics,
+                "carrier_aggregation",
+                locations
+            )
 
     finally:
         conn.close()
