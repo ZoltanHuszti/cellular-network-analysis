@@ -92,6 +92,79 @@ def main():
                 locations
             )
 
+            analysis.generate_plots(
+                df,
+                speedtest_metrics,
+                "environment/speedtest",
+                groups=["Indoor", "Outdoor"],
+                group_by="environment",
+                xlabel="Environment"
+            )
+
+            environments = ["Indoor", "Outdoor"]
+
+            analysis.generate_plots(
+                lte_primary,
+                lte_primary_metrics,
+                "environment/lte_primary",
+                groups=environments,
+                group_by="environment",
+                xlabel="Environment"
+            )
+
+            analysis.generate_plots(
+                lte_secondary,
+                lte_secondary_metrics,
+                "environment/lte_secondary",
+                groups=environments,
+                group_by="environment",
+                xlabel="Environment"
+            )
+
+            analysis.generate_plots(
+                nr,
+                nr_metrics,
+                "environment/nr",
+                groups=environments,
+                group_by="environment",
+                xlabel="Environment"
+            )
+
+            analysis.generate_plots(
+                snapshot_df,
+                snapshot_metrics,
+                "environment/carrier_aggregation",
+                groups=environments,
+                group_by="environment",
+                xlabel="Environment"
+            )
+
+            location_means = analysis.calculate_location_means(
+                df,
+                list(speedtest_metrics.keys())
+            )
+
+            analysis.generate_plots(
+                location_means,
+                speedtest_metrics,
+                "environment/location_weighted/speedtest",
+                groups=["Indoor", "Outdoor"],
+                group_by="environment",
+                xlabel="Environment"
+            )
+
+            analysis.generate_plots(
+                location_means,
+                speedtest_metrics,
+                "environment/location_weighted/speedtest",
+                groups=["Indoor", "Outdoor"],
+                group_by="environment",
+                xlabel="Environment",
+                point_label="Location mean",
+                mean_label="Mean of location means",
+                location_weighted=True
+            )
+
     finally:
         conn.close()
 

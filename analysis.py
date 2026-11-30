@@ -3,8 +3,6 @@ import pandas as pd
 from pathlib import Path
 import matplotlib.pyplot as plt
 
-from database import get_connection
-
 
 def summarize_measurements(
     df: pd.DataFrame,
@@ -37,23 +35,6 @@ def load_speedtests(conn: sqlite3.Connection) -> pd.DataFrame:
     return pd.read_sql_query(query, conn)
 
 
-def summarize_speedtests(df: pd.DataFrame) -> pd.DataFrame:
-
-    metrics = [
-        "download_mbps",
-        "upload_mbps",
-        "ping_ms",
-        "jitter_ms",
-        "download_latency_ms",
-        "upload_latency_ms",
-        "packet_loss_pct"
-    ]
-
-    return df.groupby("location")[metrics].agg(
-        ["count", "mean", "median", "std", "min", "max"]
-    )
-
-
 def plot_metric(
     summary: pd.DataFrame,
     metric: str,
@@ -61,11 +42,12 @@ def plot_metric(
     title: str,
     output_dir: Path,
     plot_type: str = "bar",
-    locations: list[str] | None = None
+    groups: list[str] | None = None,
+    xlabel: str = "Location"
 ) -> None:
 
-    if locations is not None:
-        summary = summary.reindex(locations)
+    if groups is not None:
+        summary = summary.reindex(groups)
 
     means = summary[metric]["mean"]
     stds = summary[metric]["std"]
@@ -73,9 +55,9 @@ def plot_metric(
 
     fig, ax = plt.subplots(figsize=(10, 6))
 
-    for i, location in enumerate(means.index):
+    for i, group in enumerate(means.index):
 
-        if counts[location] == 0:
+        if counts[group] == 0:
             ax.text(
                 i, 0.03, "No data",
                 transform=ax.get_xaxis_transform(),
@@ -83,12 +65,12 @@ def plot_metric(
             )
             continue
 
-        error = stds[location] if counts[location] > 1 else None
+        error = stds[group] if counts[group] > 1 else None
 
         if plot_type == "errorbar":
             ax.errorbar(
                 i,
-                means[location],
+                means[group],
                 yerr=error,
                 fmt="o",
                 capsize=5,
@@ -98,21 +80,21 @@ def plot_metric(
         elif plot_type == "bar":
             ax.bar(
                 i,
-                means[location],
+                means[group],
                 yerr=error,
                 capsize=5,
                 color="tab:blue"
             )
 
-            if means[location] == 0:
+            if means[group] == 0:
                 ax.plot(i, 0, "o", color="tab:blue")
 
         else:
             raise ValueError(f"Unknown plot type: {plot_type}")
 
     labels = [
-        f"{location}\n(n={counts[location]})"
-        for location in means.index
+        f"{group}\n(n={counts[group]})"
+        for group in means.index
     ]
 
     ax.set_xticks(range(len(labels)))
@@ -120,7 +102,7 @@ def plot_metric(
     ax.set_xlim(-0.5, len(labels) - 0.5)
 
     ax.set_ylabel(ylabel)
-    ax.set_xlabel("Location")
+    ax.set_xlabel(xlabel)
     ax.set_title(f"{title}\nMean ± sample standard deviation")
     ax.grid(axis="y", alpha=0.3)
 
@@ -143,22 +125,26 @@ def plot_individual_measurements(
     ylabel: str,
     title: str,
     output_dir: Path,
-    locations: list[str] | None = None
+    groups: list[str] | None = None,
+    group_by: str = "location",
+    xlabel: str = "Location",
+    point_label: str = "Individual measurement",
+    mean_label: str = "Mean"
 ) -> None:
 
     fig, ax = plt.subplots(figsize=(10, 6))
 
-    if locations is None:
-        locations = sorted(df["location"].unique())
+    if groups is None:
+        groups = sorted(df[group_by].dropna().unique())
 
     labels = []
 
-    for i, location in enumerate(locations):
+    for i, group in enumerate(groups):
 
-        values = df.loc[df["location"] == location, metric].dropna()
+        values = df.loc[df[group_by] == group, metric].dropna()
         count = len(values)
 
-        labels.append(f"{location}\n(n={count})")
+        labels.append(f"{group}\n(n={count})")
 
         if count == 0:
             ax.text(
@@ -169,8 +155,10 @@ def plot_individual_measurements(
             continue
 
         # Individual measurements
+        spacing = min(0.06, 0.6 / max(count - 1, 1))
+
         positions = [
-            i + (j - (count - 1) / 2) * 0.06
+            i + (j - (count - 1) / 2) * spacing
             for j in range(count)
         ]
 
@@ -196,16 +184,16 @@ def plot_individual_measurements(
     ax.set_xticklabels(labels)
     ax.set_xlim(-0.5, len(labels) - 0.5)
 
-    ax.set_xlabel("Location")
+    ax.set_xlabel(xlabel)
     ax.set_ylabel(ylabel)
     ax.set_title(title)
     ax.grid(axis="y", alpha=0.3)
 
     ax.scatter([], [], color="tab:blue",
-               label="Individual measurement")
+               label=point_label)
 
     ax.plot([], [], color="tab:red",
-            label="Mean")
+            label=mean_label)
 
     ax.legend()
 
@@ -274,11 +262,18 @@ def generate_plots(
     df: pd.DataFrame,
     metrics: dict[str, str],
     category: str,
-    locations: list[str] | None = None
+    groups: list[str] | None = None,
+    group_by: str = "location",
+    xlabel: str = "Location",
+    point_label: str = "Individual measurement",
+    mean_label: str = "Mean",
+    location_weighted: bool = False
 ) -> None:
 
     summary = summarize_measurements(
-        df, list(metrics.keys())
+        df,
+        list(metrics.keys()),
+        group_by=group_by
     )
 
     output_dir = Path("results/figures") / category
@@ -286,6 +281,13 @@ def generate_plots(
     for metric, ylabel in metrics.items():
 
         name = ylabel.split(" [")[0]
+
+        if location_weighted:
+            average_title = f"Mean of location averages: {name}"
+            individual_title = f"{name} by location means"
+        else:
+            average_title = f"Average {name} by {xlabel.lower()}"
+            individual_title = f"Individual {name} measurements"
 
         plot_type = (
             "errorbar"
@@ -297,19 +299,24 @@ def generate_plots(
             summary,
             metric,
             ylabel,
-            f"Average {name} by location",
+            average_title,
             output_dir,
             plot_type=plot_type,
-            locations=locations
+            groups=groups,
+            xlabel=xlabel
         )
 
         plot_individual_measurements(
             df,
             metric,
             ylabel,
-            f"Individual {name} measurements",
+            individual_title,
             output_dir,
-            locations=locations
+            groups=groups,
+            group_by=group_by,
+            xlabel=xlabel,
+            point_label=point_label,
+            mean_label=mean_label
         )
 
 
@@ -349,3 +356,11 @@ def summarize_snapshots(df: pd.DataFrame) -> pd.DataFrame:
         })
 
     return pd.DataFrame(records)
+
+
+def calculate_location_means(df: pd.DataFrame, metrics: list[str]) -> pd.DataFrame:
+
+    return df.groupby(
+        ["environment", "location"],
+        as_index=False
+    )[metrics].mean()
