@@ -1,6 +1,8 @@
 #from importer import import_json
-from database import get_connection
 import analysis
+from pathlib import Path
+from database import get_connection
+
 
 def main():
 
@@ -150,19 +152,85 @@ def main():
                 "environment/location_weighted/speedtest",
                 groups=["Indoor", "Outdoor"],
                 group_by="environment",
-                xlabel="Environment"
-            )
-
-            analysis.generate_plots(
-                location_means,
-                speedtest_metrics,
-                "environment/location_weighted/speedtest",
-                groups=["Indoor", "Outdoor"],
-                group_by="environment",
                 xlabel="Environment",
                 point_label="Location mean",
                 mean_label="Mean of location means",
                 location_weighted=True
+            )
+
+        correlation_pairs = [
+            ("cqi", "download_mbps"),
+            ("snr_db", "download_mbps"),
+            ("rsrp_dbm", "download_mbps"),
+            ("rsrp_dbm", "upload_mbps"),
+            ("rsrp_dbm", "upload_latency_ms"),
+            ("snr_db", "cqi"),
+            ("ss_rsrp_dbm", "download_mbps"),
+            ("ss_rsrp_dbm", "upload_mbps"),
+            ("ta_distance_m", "rsrp_dbm"),
+            ("total_bandwidth_mhz", "download_mbps"),
+            ("total_bandwidth_mhz", "packet_loss_pct"),
+            ("total_carriers", "download_mbps")
+        ]
+
+        metric_labels = {
+            **speedtest_metrics,
+            **lte_primary_metrics,
+            **nr_metrics,
+            **snapshot_metrics
+        }
+
+        metric_labels.update({
+            "rsrp_dbm": "LTE RSRP [dBm]",
+            "rsrq_db": "LTE RSRQ [dB]",
+            "snr_db": "LTE SNR [dB]",
+            "cqi": "LTE CQI",
+            "ss_rsrp_dbm": "NR SS-RSRP [dBm]",
+            "ss_rsrq_db": "NR SS-RSRQ [dB]",
+            "ss_snr_db": "NR SS-SNR [dB]"
+        })
+
+        correlation_df = analysis.prepare_correlation_data(
+            df,
+            lte_primary,
+            nr,
+            snapshot_df
+        )
+
+        # for x_metric, y_metric in correlation_pairs:
+
+        #     analysis.plot_correlation_scatter(
+        #         correlation_df,
+        #         x_metric,
+        #         y_metric,
+        #         metric_labels[x_metric],
+        #         metric_labels[y_metric],
+        #         Path("results/figures/correlation/scatter")
+        #     )
+
+        sensitivity_df = analysis.calculate_correlation_sensitivity(
+            correlation_df,
+            correlation_pairs
+        )
+
+        sensitivity_dir = Path(
+            "results/figures/correlation/sensitivity"
+        )
+
+        for method in ["pearson", "spearman"]:
+
+            analysis.plot_sensitivity_heatmap(
+                sensitivity_df,
+                method,
+                metric_labels,
+                sensitivity_dir
+            )
+
+            analysis.plot_correlation_stability(
+                sensitivity_df,
+                method,
+                metric_labels,
+                sensitivity_dir
             )
 
     finally:
