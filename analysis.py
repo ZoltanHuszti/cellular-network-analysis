@@ -902,3 +902,27 @@ def plot_correlation_stability(
     )
 
     plt.close(fig)
+
+
+def summarize_correlation_stability(
+    df: pd.DataFrame,
+    method: str
+) -> pd.DataFrame:
+
+    summary = df.groupby(
+        ["x_metric", "y_metric"],
+        sort=False
+    ).agg(
+        full=(f"full_{method}", "first"),
+        minimum=(method, "min"),
+        maximum=(method, "max"),
+        mean=(method, "mean"),
+        std=(method, "std"),
+        valid_iterations=(method, "count")
+    )
+
+    summary["range"] = (
+        summary["maximum"] - summary["minimum"]
+    )
+
+    return summary

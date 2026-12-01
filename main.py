@@ -1,5 +1,6 @@
 #from importer import import_json
 import analysis
+import exporter
 from pathlib import Path
 from database import get_connection
 
@@ -197,6 +198,16 @@ def main():
             snapshot_df
         )
 
+        pearson, counts = analysis.calculate_correlations(
+            correlation_df,
+            method="pearson"
+        )
+
+        spearman, _ = analysis.calculate_correlations(
+            correlation_df,
+            method="spearman"
+        )
+
         # for x_metric, y_metric in correlation_pairs:
 
         #     analysis.plot_correlation_scatter(
@@ -232,6 +243,109 @@ def main():
                 metric_labels,
                 sensitivity_dir
             )
+
+        export_dir = Path("results/tables")
+
+        # exporter.export_workbook(
+        #     {
+        #         "Speedtest": df,
+        #         "Radio carriers": radio_df,
+        #         "LTE primary": lte_primary,
+        #         "LTE secondary": lte_secondary,
+        #         "NR": nr,
+        #         "Snapshot aggregation": snapshot_df
+        #     },
+        #     export_dir / "raw_measurements.xlsx"
+        # )
+
+        statistics_datasets = {
+            "Speedtest": (df, speedtest_metrics),
+            "LTE primary": (lte_primary, lte_primary_metrics),
+            "LTE secondary": (lte_secondary, lte_secondary_metrics),
+            "NR": (nr, nr_metrics),
+            "Carrier aggregation": (snapshot_df, snapshot_metrics)
+        }
+
+        # statistics_sheets = {}
+
+        # for sheet_name, (dataset, metrics) in statistics_datasets.items():
+
+        #     statistics_sheets[sheet_name] = (
+        #         analysis.summarize_measurements(
+        #             dataset,
+        #             list(metrics.keys())
+        #         )
+        #     )
+
+        # exporter.export_workbook(
+        #     statistics_sheets,
+        #     export_dir / "descriptive_statistics.xlsx",
+        #     include_index=True
+        # )
+
+        environment_sheets = {}
+
+        # for sheet_name, (dataset, metrics) in statistics_datasets.items():
+
+        #     metric_names = list(metrics.keys())
+
+        #     environment_sheets[f"{sheet_name} measured"] = (
+        #         analysis.summarize_measurements(
+        #             dataset,
+        #             metric_names,
+        #             group_by="environment"
+        #         )
+        #     )
+
+        #     if sheet_name == "Speedtest":
+
+        #         location_means = analysis.calculate_location_means(
+        #             dataset,
+        #             metric_names
+        #         )
+
+        #         environment_sheets["Speedtest location means"] = (
+        #             location_means.set_index("location")
+        #         )
+
+        #         environment_sheets["Speedtest weighted"] = (
+        #             analysis.summarize_measurements(
+        #                 location_means,
+        #                 metric_names,
+        #                 group_by="environment"
+        #             )
+        #         )
+
+        # exporter.export_workbook(
+        #     environment_sheets,
+        #     export_dir / "environment_analysis.xlsx",
+        #     include_index=True
+        # )
+
+        correlation_sheets = {
+            "Location means": correlation_df.set_index("location"),
+            "Pearson": pearson,
+            "Spearman": spearman,
+            "Valid observation counts": counts,
+            "Sensitivity": sensitivity_df.set_index(
+                ["x_metric", "y_metric", "excluded_location"]
+            )
+        }
+
+        for method in ["pearson", "spearman"]:
+
+            correlation_sheets[f"{method.capitalize()} stability"] = (
+                analysis.summarize_correlation_stability(
+                    sensitivity_df,
+                    method
+                )
+            )
+
+        exporter.export_workbook(
+            correlation_sheets,
+            export_dir / "correlation_analysis.xlsx",
+            include_index=True
+        )
 
     finally:
         conn.close()
